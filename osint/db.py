@@ -38,7 +38,11 @@ CREATE TABLE IF NOT EXISTS items (
     lon REAL,
     source_country TEXT,
     source_weight INTEGER DEFAULT 0,
-    starred INTEGER DEFAULT 0
+    starred INTEGER DEFAULT 0,
+    lang TEXT DEFAULT 'en',
+    title_orig TEXT,
+    summary_orig TEXT,
+    translated_by TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_items_pub ON items(published);
 CREATE INDEX IF NOT EXISTS ix_items_country ON items(primary_country);
@@ -64,6 +68,13 @@ CREATE TABLE IF NOT EXISTS source_status (
     error TEXT
 );
 
+CREATE TABLE IF NOT EXISTS translations (
+    key TEXT PRIMARY KEY,
+    lang TEXT,
+    engine TEXT,
+    text TEXT
+);
+
 CREATE TABLE IF NOT EXISTS watchlist (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     term TEXT UNIQUE NOT NULL,
@@ -72,6 +83,10 @@ CREATE TABLE IF NOT EXISTS watchlist (
 """
 
 JSON_FIELDS = ("countries", "topics", "trackers", "alerts")
+
+# Columns added after v1: (name, SQL type). Older databases are upgraded on start.
+ADDED_COLUMNS = [("lang", "TEXT DEFAULT 'en'"), ("title_orig", "TEXT"), ("summary_orig", "TEXT"),
+                 ("translated_by", "TEXT")]
 
 
 def utcnow() -> datetime:
@@ -85,9 +100,13 @@ def iso(dt: datetime) -> str:
 def title_fingerprint(title: str) -> str:
     """Normalised title, used to drop the same story arriving via several feeds."""
     t = re.sub(r"\s+-\s+[^-]{2,60}$", "", title.lower())  # trailing " - Publisher"
-    t = re.sub(r"[^a-z0-9 ]", "", t)
+    t = re.sub(r"[^\w ]", "", t)  # Unicode-aware: keeps Urdu, Hindi, Persian, Chinese letters
     t = re.sub(r"\s+", " ", t).strip()
-    return hashlib.sha1(t[:90].encode()).hexdigest()
+    return hashlib.sha1(t[:90].encode("utf-8")).hexdigest()
+
+
+def url_uid(url: str, title: str) -> str:
+    return hashlib.sha1((url or title).encode("utf-8")).hexdigest()
 
 
 class Database:
@@ -100,14 +119,20 @@ class Database:
         self.conn = sqlite3.connect(self.path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
+        self.conn.executescript(SCHEMA.split("CREATE INDEX")[0])  # tables first
+        existing = {r["name"] for r in self.conn.execute("PRAGMA table_info(items)")}
+        for name, typ in ADDED_COLUMNS:
+            if name not in existing:
+                self.conn.execute(f"ALTER TABLE items ADD COLUMN {name} {typ}")
         self.conn.executescript(SCHEMA)
+        self.conn.execute("CREATE INDEX IF NOT EXISTS ix_items_lang ON items(lang)")
         self.conn.commit()
 
     # ------------------------------------------------------------------ items
     def insert_item(self, item: dict) -> bool:
         """Insert an analysed item; False if it is a duplicate."""
-        fp = title_fingerprint(item["title"])
-        uid = hashlib.sha1((item.get("url") or item["title"]).encode()).hexdigest()
+        fp = title_fingerprint(item.get("title_orig") or item["title"])
+        uid = url_uid(item.get("url"), item.get("title_orig") or item["title"])
         with self._lock:
             # same story seen in the last 3 days from another feed -> skip
             since = iso(utcnow() - timedelta(days=3))
@@ -118,7 +143,9 @@ class Database:
             row = {k: (json.dumps(item.get(k, [])) if k in JSON_FIELDS else item.get(k)) for k in (
                 "title", "summary", "url", "source", "source_type", "publisher", "published",
                 "countries", "primary_country", "pak_related", "topics", "trackers", "alerts", "score",
-                "severity", "tone", "place", "lat", "lon", "source_country", "source_weight")}
+                "severity", "tone", "place", "lat", "lon", "source_country", "source_weight",
+                "lang", "title_orig", "summary_orig", "translated_by")}
+            row["lang"] = row["lang"] or "en"
             row.update(uid=uid, title_fp=fp, fetched=iso(utcnow()))
             cols = ",".join(row)
             qs = ",".join("?" for _ in row)
@@ -135,6 +162,36 @@ class Database:
                  json.dumps(a["trackers"]), json.dumps(a["alerts"]), a["score"], a["severity"], a["tone"],
                  a["place"], a["lat"], a["lon"], item_id))
             self.conn.commit()
+
+    def has_uid(self, url: str, title: str) -> bool:
+        """True if this URL is already stored (skips re-translating old feed entries)."""
+        with self._lock:
+            return self.conn.execute("SELECT 1 FROM items WHERE uid=?", (url_uid(url, title),)).fetchone() is not None
+
+    def update_translation(self, item_id: int, title: str, summary: str, engine: str) -> None:
+        with self._lock:
+            self.conn.execute("UPDATE items SET title=?, summary=?, translated_by=? WHERE id=?",
+                              (title, summary, engine, item_id))
+            self.conn.commit()
+
+    # -------------------------------------------------------- translation cache
+    def cached_translation(self, key: str) -> str | None:
+        with self._lock:
+            r = self.conn.execute("SELECT text FROM translations WHERE key=?", (key,)).fetchone()
+        return r["text"] if r else None
+
+    def cache_translation(self, key: str, lang: str, engine: str, text: str) -> None:
+        with self._lock:
+            self.conn.execute("INSERT OR REPLACE INTO translations (key, lang, engine, text) VALUES (?,?,?,?)",
+                              (key, lang, engine, text))
+            self.conn.commit()
+
+    def language_counts(self, since: str) -> list[dict]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT lang, COUNT(*) AS n, SUM(translated_by IS NOT NULL) AS translated FROM items "
+                "WHERE published >= ? GROUP BY lang ORDER BY n DESC", (since,)).fetchall()
+        return [dict(r) for r in rows]
 
     def delete_item(self, item_id: int) -> None:
         with self._lock:
@@ -155,7 +212,7 @@ class Database:
 
     def query_items(self, *, country: str = "", topic: str = "", tracker: str = "", severity: str = "",
                     q: str = "", since: str | None = None, until: str | None = None, pak: bool = False,
-                    alerts: bool = False, starred: bool = False, geo: bool = False,
+                    alerts: bool = False, starred: bool = False, geo: bool = False, lang: str = "",
                     order: str = "published", limit: int = 100, offset: int = 0) -> list[dict]:
         where, args = [], []
         if country:
@@ -172,14 +229,17 @@ class Database:
             where.append(f"severity IN ({','.join('?' for _ in sev)})")
             args += sev
         if q:
-            where.append("(title LIKE ? OR summary LIKE ?)")
-            args += [f"%{q}%", f"%{q}%"]
+            where.append("(title LIKE ? OR summary LIKE ? OR title_orig LIKE ? OR summary_orig LIKE ?)")
+            args += [f"%{q}%"] * 4
         if since:
             where.append("published >= ?")
             args.append(since)
         if until:
             where.append("published < ?")
             args.append(until)
+        if lang:
+            where.append("lang = ?")
+            args.append(lang)
         if pak:
             where.append("pak_related = 1")
         if alerts:
@@ -201,7 +261,8 @@ class Database:
     def all_items_raw(self) -> list[dict]:
         with self._lock:
             rows = self.conn.execute(
-                "SELECT id, title, summary, source_country, source_weight FROM items").fetchall()
+                "SELECT id, title, summary, source_country, source_weight, lang, title_orig, summary_orig, "
+                "translated_by FROM items").fetchall()
         return [dict(r) for r in rows]
 
     def prune(self, retention_days: int) -> int:

@@ -5,6 +5,10 @@ Afghanistan and Iran**, as seen from Pakistan. It collects public news and data 
 classifies and scores each item, puts it on a map, keeps running trackers and writes a daily or
 weekly brief.
 
+It reads sources in **English, Urdu, Hindi, Persian, Dari, Pashto and Chinese**. Local-language
+items are machine-translated to English offline, so they appear in the same feed, map, trackers
+and briefs as English items, with the original text one click away.
+
 Everything runs on your own PC. It uses only free sources that need no API key.
 
 ## Quick start
@@ -30,6 +34,12 @@ pip install -r requirements.txt
 python run.py
 ```
 
+To translate local-language sources (optional but recommended):
+
+```bash
+pip install -r requirements-translate.txt
+```
+
 Open **http://127.0.0.1:8000**. The first collection run starts right away and takes a few
 minutes, because GDELT is queried slowly on purpose. After that it repeats every 30 minutes
 while the program is open. Data is kept in `data/osint.db`.
@@ -48,6 +58,44 @@ example from Windows Task Scheduler), run `python run.py --collect-once`.
 | **Trackers** | Running logs: defence deals and procurement · missile, nuclear and space tests · exercises and deployments · diplomatic visits and talks · water, dams and Indus Waters. |
 | **Brief** | Auto-generated daily or weekly brief for one country or the whole region: key points (volume change, topic surges, top items, tracker entries, Pakistan-related tone, hot locations), the most significant items, tracker entries and a topic table. Print to PDF or download as Markdown. |
 | **Sources & alerts** | Watchlist terms (each hit is flagged and adds +10 to the score), a "Re-analyse all" button, how scoring works, and source health so you can see which feeds fail. |
+
+## Local languages
+
+| Language | Sources | Handling |
+|---|---|---|
+| Urdu | BBC Urdu, 3 Google News Urdu searches | translated to English |
+| Hindi | BBC Hindi, Dainik Jagran, 3 Google News Hindi searches | translated |
+| Persian | BBC Persian, IRNA, Mehr News | translated |
+| Dari | Hasht-e Subh, Amu TV Dari | translated with the Persian model |
+| Pashto | BBC Pashto, Amu TV Pashto | **original script**: no free Pashto model exists |
+| Chinese | BBC Chinese, People's Daily (world, military) | translated |
+
+**Engines.** Set the engine in `config/sources.yaml` under `settings.translation`:
+- `argos` (the default) is offline and free. After `pip install -r requirements-translate.txt`, each language model (about 100 MB) downloads automatically the first time that language appears. Translation runs on your CPU, so the first run is slower. Translations are cached, so no text is translated twice.
+- `libretranslate` uses a LibreTranslate server, for example one you run with Docker on another machine.
+- `none` turns translation off.
+
+If no engine is installed, local-language items are still collected and shown in their
+original script.
+
+**Classification.** Translated items are classified from the English translation. Untranslated
+items (always Pashto, and every language if translation is off) are classified with the
+native-script keyword lists in `config/taxonomy.yaml`, under `local_keywords`. Those lists cover
+country names, Pakistan, all topics and the main places, but not the trackers. Untranslated
+items get no tone score (shown as "-") rather than a misleading "neutral".
+
+**Mixed scripts.** Urdu, Persian, Pashto and Arabic spell some letters differently (ی/ي, ک/ك,
+ہ/ه). Matching normalises these, so one spelling in the keyword list is enough.
+
+**Caution.** Machine translation can get names, negations and numbers wrong. Translated items
+carry a "UR → EN · machine" tag, and briefs mark them too. Check the original before quoting.
+
+Feed addresses marked `(verify)` in `sources.yaml` are best guesses for outlets whose RSS links
+couldn't be confirmed. If they show as failing on the Sources tab, find the outlet's current
+RSS link and replace it.
+
+If you used v1: your existing database upgrades itself on first start. Click
+**Re-analyse all items** once the translation engine is installed.
 
 ## Sources (free, no keys)
 
@@ -79,7 +127,7 @@ score is rough. Check every item against its original source before it goes into
 
 ## Ideas for later versions
 
-- Urdu, Hindi, Persian, Dari/Pashto and Chinese sources with translation.
+- A Pashto translation route (for example a paid API) and more local-language outlets.
 - AI summaries and better classification (needs an API key).
 - ACLED conflict events, NASA FIRMS thermal anomalies and other sources that need a free key.
 - Logins for a shared team server.

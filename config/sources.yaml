@@ -5,6 +5,8 @@
 #            regional/Pakistani outlets. Items from feeds with no default are
 #            kept only if their text mentions a focus country.
 #   weight:  0-10 source priority, added to the item's relevance score.
+#   lang:    language of the feed: en (default), ur, hi, fa (Persian), prs (Dari),
+#            ps (Pashto), zh (Chinese, simplified). Non-English items are translated.
 #
 # Feed health (last run, errors, item counts) is shown on the Sources tab, so
 # a dead URL is easy to spot and replace.
@@ -14,6 +16,20 @@ settings:
   retention_days: 120        # older items are deleted
   request_timeout: 20
   user_agent: "RegionalWatch/1.0 (OSINT dashboard)"
+
+  # Machine translation of local-language feeds into English (see README).
+  #   engine: argos           offline and free; first: pip install -r requirements-translate.txt
+  #           libretranslate  a LibreTranslate server (set libretranslate_url)
+  #           none            keep items in the original script (still classified by
+  #                           the native-script keywords in taxonomy.yaml)
+  # Pashto has no free model, so Pashto items always stay in the original script.
+  translation:
+    engine: argos
+    auto_install_models: true      # download each Argos language model on first use
+    libretranslate_url: "http://127.0.0.1:5000"
+    api_key: ""
+    translate_summaries: true      # false = headlines only (much faster on slow PCs)
+    max_summary_chars: 400
 
 rss:
   # ---------------- India ----------------
@@ -40,6 +56,28 @@ rss:
   - {name: "BBC - Asia",                url: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", country: "", weight: 6}
   - {name: "Al Jazeera",                url: "https://www.aljazeera.com/xml/rss/all.xml", country: "", weight: 5}
 
+  # ================= Local-language feeds =================
+  # Addresses marked (verify) are best guesses: if the Sources tab shows them failing,
+  # find the outlet's current RSS link and replace it.
+  # ---- Urdu ----
+  - {name: "BBC Urdu",                  url: "https://feeds.bbci.co.uk/urdu/rss.xml", country: "", weight: 6, lang: ur}
+  # ---- Hindi ----
+  - {name: "BBC Hindi",                 url: "https://feeds.bbci.co.uk/hindi/rss.xml", country: IN, weight: 5, lang: hi}
+  - {name: "Dainik Jagran - National",  url: "https://www.jagran.com/rss/news/national.xml", country: IN, weight: 4, lang: hi}  # (verify)
+  # ---- Persian (Iran) ----
+  - {name: "BBC Persian",               url: "https://feeds.bbci.co.uk/persian/rss.xml", country: "", weight: 5, lang: fa}
+  - {name: "IRNA (Persian)",            url: "https://www.irna.ir/rss", country: IR, weight: 5, lang: fa}            # (verify)
+  - {name: "Mehr News (Persian)",       url: "https://www.mehrnews.com/rss", country: IR, weight: 4, lang: fa}       # (verify)
+  # ---- Dari / Pashto (Afghanistan) ----
+  - {name: "Hasht-e Subh (Dari)",       url: "https://8am.media/fa/feed/", country: AF, weight: 5, lang: prs}       # (verify)
+  - {name: "Amu TV (Dari)",             url: "https://amu.tv/fa/feed/", country: AF, weight: 5, lang: prs}          # (verify)
+  - {name: "BBC Pashto",                url: "https://feeds.bbci.co.uk/pashto/rss.xml", country: AF, weight: 5, lang: ps}
+  - {name: "Amu TV (Pashto)",           url: "https://amu.tv/ps/feed/", country: AF, weight: 4, lang: ps}           # (verify)
+  # ---- Chinese ----
+  - {name: "BBC Chinese",               url: "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml", country: CN, weight: 5, lang: zh}
+  - {name: "People's Daily - World",    url: "http://www.people.com.cn/rss/world.xml", country: CN, weight: 5, lang: zh}     # (verify)
+  - {name: "People's Daily - Military", url: "http://www.people.com.cn/rss/military.xml", country: CN, weight: 6, lang: zh}  # (verify)
+
 # Google News search feeds: the most robust backbone, because each query pulls
 # from hundreds of outlets. Syntax: https://support.google.com/news (OR, quotes, when:2d)
 google_news:
@@ -55,6 +93,13 @@ google_news:
   - {name: "GN Afghanistan-Pakistan", query: 'Afghanistan Pakistan border OR Torkham OR Chaman when:3d', country: AF, weight: 7}
   - {name: "GN Iran security",        query: 'Iran IRGC OR nuclear OR sanctions OR Hormuz when:2d', country: IR, weight: 5}
   - {name: "GN Iran-Pakistan",        query: 'Iran Pakistan OR Chabahar OR Zahedan OR Sistan Baluchestan when:3d', country: IR, weight: 7}
+  # Local-language editions (Google News has Urdu and Hindi editions; not Persian, Pashto or Dari)
+  - {name: "GN Urdu: India-Pakistan",   query: 'بھارت پاکستان when:2d', country: IN, weight: 6, lang: ur}
+  - {name: "GN Urdu: Afghan border",    query: 'افغانستان سرحد OR طالبان when:2d', country: AF, weight: 6, lang: ur}
+  - {name: "GN Urdu: Iran",             query: 'ایران پاکستان when:3d', country: IR, weight: 6, lang: ur}
+  - {name: "GN Hindi: Pakistan",        query: 'पाकिस्तान when:2d', country: IN, weight: 7, lang: hi}
+  - {name: "GN Hindi: defence",         query: 'भारतीय सेना OR मिसाइल OR डीआरडीओ OR नौसेना when:2d', country: IN, weight: 6, lang: hi}
+  - {name: "GN Hindi: Kashmir",         query: 'कश्मीर आतंकवादी OR एलओसी OR घुसपैठ when:2d', country: IN, weight: 6, lang: hi}
 
 # GDELT DOC 2.0 API (free, no key). Global news index updated every 15 minutes.
 # GDELT asks for at most one request every 5 seconds; the collector waits.

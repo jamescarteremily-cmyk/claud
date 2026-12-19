@@ -23,7 +23,8 @@ def tone_label(t: float | None) -> str:
     return "cooperative"
 
 
-def _avg(vals: list[float]) -> float | None:
+def _avg(vals: list) -> float | None:
+    vals = [v for v in vals if v is not None]  # untranslated items carry no tone
     return round(sum(vals) / len(vals), 2) if vals else None
 
 
@@ -74,7 +75,7 @@ def trends(db: Database, tx: Taxonomy, days: int = 14) -> dict:
         d = i["published"][:10]
         if i["primary_country"] in counts and d in counts[i["primary_country"]]:
             counts[i["primary_country"]][d] += 1
-        if i["pak_related"]:
+        if i["pak_related"] and i["tone"] is not None:
             tone_pak[(i["primary_country"], d)].append(i["tone"])
     return {
         "dates": dates,
@@ -145,6 +146,14 @@ def brief(db: Database, tx: Taxonomy, country: str = "", period: str = "daily") 
     }
 
 
+def _lang_mark(i: dict) -> str:
+    """' [UR→EN, machine]' for translated items, ' [PS, untranslated]' for originals."""
+    lang = (i.get("lang") or "en").upper()
+    if lang == "EN":
+        return ""
+    return f" [{lang}\u2192EN, machine]" if i.get("translated_by") else f" [{lang}, untranslated]"
+
+
 def brief_markdown(b: dict) -> str:
     gen = datetime.strptime(b["generated"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     lines = [
@@ -154,6 +163,7 @@ def brief_markdown(b: dict) -> str:
         "",
         "> Machine-generated from open sources. Scores and tone are keyword-based triage aids;",
         "> verify every item against its source before it enters a finished assessment.",
+        "> Items marked [XX\u2192EN, machine] were machine-translated: check the original wording.",
         "",
         "## Key points",
         *[f"- {p}" for p in b["key_points"]],
@@ -161,13 +171,14 @@ def brief_markdown(b: dict) -> str:
         "## Most significant items",
     ]
     for i in b["top"]:
-        lines.append(f"- **[{i['severity'].upper()} {i['score']}]** {i['title']} "
+        lines.append(f"- **[{i['severity'].upper()} {i['score']}]**{_lang_mark(i)} {i['title']} "
                      f"({i['publisher']}, {i['published'][:16].replace('T', ' ')}) [link]({i['url']})")
     if b["trackers"]:
         lines += ["", "## Tracker entries"]
         for t in b["trackers"].values():
             lines.append(f"### {t['label']} ({t['count']})")
-            lines += [f"- {i['title']} ({i['publisher']}) [link]({i['url']})" for i in t["items"]]
+            lines += [f"- {_lang_mark(i).strip()} {i['title']} ({i['publisher']}) [link]({i['url']})".replace("-  ", "- ")
+                      for i in t["items"]]
     if b["topics"]:
         lines += ["", "## Topic breakdown", "", "| Topic | This period | Previous |", "|---|---:|---:|"]
         lines += [f"| {t['label']} | {t['count']} | {t['prev']} |" for t in b["topics"]]

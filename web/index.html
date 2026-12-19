@@ -13,7 +13,7 @@
     <span class="brand-mark" aria-hidden="true"></span>
     <div>
       <div class="brand-name">Regional OSINT Watch</div>
-      <div class="brand-sub">India · China · Afghanistan · Iran: open sources</div>
+      <div class="brand-sub">India · China · Afghanistan · Iran: open sources in 6 languages</div>
     </div>
   </div>
   <nav class="tabs" role="tablist">
@@ -82,6 +82,7 @@
     <div class="filters">
       <label>Country <select id="f-country"><option value="">All</option></select></label>
       <label>Topic <select id="f-topic"><option value="">All</option></select></label>
+      <label>Language <select id="f-lang"><option value="">All</option></select></label>
       <label>Severity
         <select id="f-severity">
           <option value="">All</option>
@@ -102,7 +103,7 @@
       <label class="check"><input type="checkbox" id="f-pak"> Pakistan-related</label>
       <label class="check"><input type="checkbox" id="f-alerts"> Alerts only</label>
       <label class="check"><input type="checkbox" id="f-starred"> Starred</label>
-      <input type="search" id="f-q" placeholder="Search text…">
+      <input type="search" id="f-q" placeholder="Search (any script)…">
     </div>
     <div id="feed-count" class="muted small"></div>
     <div id="feed-list" class="item-list feed"></div>
@@ -185,6 +186,14 @@
           <li>This is keyword triage, to decide what to read first. It does not replace analyst judgement or source verification.</li>
         </ul>
       </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Translation</h2><span class="muted small">Set the engine in config/sources.yaml → settings.translation</span></div>
+      <div id="translation-status" class="small"></div>
+      <p class="small muted">Urdu, Hindi, Persian, Dari and Chinese items are machine-translated to English, then classified.
+        Pashto has no free model, so Pashto items stay in the original script and are classified with the native-script
+        keywords in config/taxonomy.yaml. After installing an engine, click <strong>Re-analyse all items</strong> to translate
+        items that were stored untranslated.</p>
     </div>
     <div class="card">
       <div class="card-head"><h2>Source health</h2><span class="muted small">Edit config/sources.yaml to add or replace feeds</span></div>

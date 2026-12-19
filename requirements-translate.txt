@@ -1,0 +1,4 @@
+# Optional: offline machine translation (Urdu, Hindi, Persian/Dari, Chinese -> English).
+# Pulls in PyTorch, so it is a large download (about 200 MB on Windows, more on Linux).
+# Language models (about 100 MB each) download automatically the first time they are needed.
+argostranslate>=1.9

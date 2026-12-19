@@ -48,12 +48,23 @@ function itemHTML(i, { summary = true } = {}) {
   const alerts = (i.alerts || []).map((a) => `<span class="tag alert">⚑ ${esc(a)}</span>`).join("");
   const pak = i.pak_related ? `<span class="tag pak">Pakistan</span>` : "";
   const place = i.place ? `<span>📍 ${esc(i.place)}</span>` : "";
+  const lang = i.lang && i.lang !== "en" ? i.lang : "";
+  const langTag = !lang ? "" : i.translated_by
+    ? `<span class="tag lang" title="Machine-translated by ${esc(i.translated_by)}. Check the original wording.">${lang.toUpperCase()} → EN · machine</span>`
+    : `<span class="tag lang untr" title="No translation engine for this language: shown in the original script">${lang.toUpperCase()} · original</span>`;
+  // original-script text under a translated headline (dir=auto handles Urdu/Persian/Pashto right-to-left)
+  const orig = lang && i.translated_by && i.title_orig
+    ? `<details class="orig"><summary>Original (${esc(META.languages?.[lang] || lang)})</summary>
+         <div class="orig-text" lang="${esc(lang === "prs" ? "fa" : lang)}" dir="auto">${esc(i.title_orig)}${i.summary_orig ? `<br><span class="muted">${esc(i.summary_orig.slice(0, 400))}</span>` : ""}</div></details>` : "";
+  const titleAttrs = lang && !i.translated_by ? ` lang="${esc(lang === "prs" ? "fa" : lang)}" dir="auto"` : "";
+  const summaryText = i.summary || (lang && !i.translated_by ? i.summary_orig || "" : "");
   return `<div class="item" data-id="${i.id}">
     <div><div class="score" title="Relevance score">${i.score}</div><span class="sev sev-${i.severity}">${i.severity}</span></div>
     <div>
-      <a class="item-title" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a>
-      <div class="item-meta">${ctryChip(i.primary_country)}<span>${esc(i.publisher)}</span><span title="${esc(i.published)}">${ago(i.published)}</span>${place}${pak}${alerts}${topics}</div>
-      ${summary && i.summary ? `<div class="item-summary">${esc(i.summary.slice(0, 280))}${i.summary.length > 280 ? "…" : ""}</div>` : ""}
+      <a class="item-title" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"${titleAttrs}>${esc(i.title)}</a>
+      <div class="item-meta">${ctryChip(i.primary_country)}<span>${esc(i.publisher)}</span><span title="${esc(i.published)}">${ago(i.published)}</span>${langTag}${place}${pak}${alerts}${topics}</div>
+      ${summary && summaryText ? `<div class="item-summary"${titleAttrs}>${esc(summaryText.slice(0, 280))}${summaryText.length > 280 ? "…" : ""}</div>` : ""}
+      ${orig}
     </div>
     <div><button class="star ${i.starred ? "on" : ""}" title="Star (keep beyond retention)" data-star="${i.id}">${i.starred ? "★" : "☆"}</button></div>
   </div>`;
@@ -232,7 +243,7 @@ $("#country-tiles").addEventListener("click", (e) => {
 function feedParams() {
   const p = new URLSearchParams({
     country: $("#f-country").value, topic: $("#f-topic").value, severity: $("#f-severity").value,
-    hours: $("#f-hours").value, order: $("#f-order").value, q: $("#f-q").value.trim(), limit: 50,
+    hours: $("#f-hours").value, order: $("#f-order").value, q: $("#f-q").value.trim(), lang: $("#f-lang").value, limit: 50,
   });
   if ($("#f-pak").checked) p.set("pak", "true");
   if ($("#f-alerts").checked) p.set("alerts", "true");
@@ -251,7 +262,7 @@ async function loadFeed(append = false) {
   $("#feed-more").hidden = items.length < 50;
 }
 let qTimer;
-["#f-country", "#f-topic", "#f-severity", "#f-hours", "#f-order", "#f-pak", "#f-alerts", "#f-starred"].forEach((s) => $(s).addEventListener("change", () => loadFeed()));
+["#f-country", "#f-topic", "#f-lang", "#f-severity", "#f-hours", "#f-order", "#f-pak", "#f-alerts", "#f-starred"].forEach((s) => $(s).addEventListener("change", () => loadFeed()));
 $("#f-q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(() => loadFeed(), 300); });
 $("#feed-more").addEventListener("click", () => loadFeed(true));
 
@@ -330,7 +341,7 @@ async function loadBrief() {
   const b = await api(`/api/brief?${p}`);
   const sevs = ["critical", "high", "medium", "low"].map((s) => `<span class="sev sev-${s}">${s}</span> ${b.severity[s] || 0}`).join(" &nbsp; ");
   const trackers = Object.values(b.trackers).map((t) => `<h3>${esc(t.label)} (${t.count})</h3>
-    <ul>${t.items.map((i) => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a> <span class="muted">(${esc(i.publisher)})</span></li>`).join("")}</ul>`).join("");
+    <ul>${t.items.map((i) => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a> <span class="muted">(${esc(i.publisher)})</span>${i.lang && i.lang !== "en" ? ` <span class="tag lang">${esc(i.lang.toUpperCase())}${i.translated_by ? " → EN · machine" : " · original"}</span>` : ""}</li>`).join("")}</ul>`).join("");
   $("#brief").innerHTML = `
     <h1>${b.period === "weekly" ? "Weekly" : "Daily"} OSINT brief: ${esc(b.country_name)}</h1>
     <div class="muted small">Generated ${new Date(b.generated).toUTCString()} · window ${esc(b.window_start)} to ${esc(b.window_end)}</div>
@@ -350,11 +361,16 @@ $("#b-print").addEventListener("click", () => window.print());
 
 /* ------------------------------------------------------------- sources -- */
 async function loadSources() {
-  const [s, w] = await Promise.all([api("/api/sources"), api("/api/watchlist")]);
+  const [s, w, t] = await Promise.all([api("/api/sources"), api("/api/watchlist"), api("/api/translation")]);
   renderWatch(w);
+  $("#translation-status").innerHTML = `
+    <p><strong>Engine:</strong> ${esc(t.engine)} · <span class="${t.ok ? "ok" : "fail"}">${t.ok ? "✓" : "✗"} ${esc(t.message)}</span></p>
+    ${t.languages.length ? `<p class="small muted">Models loaded this session: ${t.languages.map(esc).join(", ")}</p>` : ""}
+    ${t.items_by_language.length ? tableHTML(["Language (last 30 days)", "Items", "Machine-translated"],
+      t.items_by_language.map((r) => [r.name, r.n, r.lang === "en" ? "-" : r.translated])) : ""}`;
   $("#source-table").innerHTML = s.status.length ? `<div class="table-view"><table>
-    <thead><tr><th>Source</th><th>Type</th><th>Status</th><th class="num">Fetched</th><th class="num">New</th><th>Last run</th><th>Error</th></tr></thead>
-    <tbody>${s.status.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.kind)}</td>
+    <thead><tr><th>Source</th><th>Type</th><th>Lang</th><th>Status</th><th class="num">Fetched</th><th class="num">New</th><th>Last run</th><th>Error</th></tr></thead>
+    <tbody>${s.status.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.kind)}</td><td>${esc((r.lang || "en").toUpperCase())}</td>
       <td class="${r.ok ? "ok" : "fail"}">${r.ok ? "✓ OK" : "✗ Failed"}</td><td class="num">${r.fetched}</td><td class="num">${r.added}</td>
       <td>${ago(r.last_run)}</td><td class="muted small">${esc(r.error || "")}</td></tr>`).join("")}</tbody></table></div>`
     : `<div class="empty">No collection run has finished yet.</div>`;
@@ -409,6 +425,7 @@ addEventListener("resize", () => { clearTimeout(rTimer); rTimer = setTimeout(() 
   const opts = (o) => Object.entries(o).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   ["#f-country", "#m-country", "#t-country", "#b-country"].forEach((s) => $(s).insertAdjacentHTML("beforeend", opts(META.countries)));
   $("#f-topic").insertAdjacentHTML("beforeend", opts(META.topics));
+  $("#f-lang").insertAdjacentHTML("beforeend", opts(META.languages));
   const start = location.hash.slice(1);
   go(LOADERS[start] ? start : "overview");
   pollStatus(); setInterval(pollStatus, 15000);

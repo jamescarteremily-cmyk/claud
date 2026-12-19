@@ -14,6 +14,7 @@ from . import analytics
 from .analyzer import Taxonomy
 from .collectors import Collector, Scheduler, load_sources
 from .db import Database, iso, utcnow
+from .translate import LANG_NAMES
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
@@ -43,6 +44,7 @@ def create_app(db: Database | None = None, start_scheduler: bool = True) -> Fast
             "countries": {k: v["name"] for k, v in collector.tx.countries.items()},
             "topics": {k: v["label"] for k, v in collector.tx.topics.items()},
             "trackers": {k: v["label"] for k, v in collector.tx.trackers.items()},
+            "languages": LANG_NAMES,
             "last_run": collector.last_run, "running": collector.running,
             "refresh_minutes": sources.get("settings", {}).get("refresh_minutes", 30),
         }
@@ -51,10 +53,10 @@ def create_app(db: Database | None = None, start_scheduler: bool = True) -> Fast
     @app.get("/api/items")
     def items(country: str = "", topic: str = "", tracker: str = "", severity: str = "", q: str = "",
               hours: float = Query(72, gt=0), pak: bool = False, alerts: bool = False, starred: bool = False,
-              order: str = "published", limit: int = Query(100, le=1000), offset: int = 0):
+              lang: str = "", order: str = "published", limit: int = Query(100, le=1000), offset: int = 0):
         return db.query_items(country=country, topic=topic, tracker=tracker, severity=severity, q=q,
                               since=None if starred else since_hours(hours), pak=pak, alerts=alerts,
-                              starred=starred, order=order, limit=limit, offset=offset)
+                              starred=starred, lang=lang, order=order, limit=limit, offset=offset)
 
     @app.post("/api/items/{item_id}/star")
     def star(item_id: int, starred: bool = Body(True, embed=True)):
@@ -106,7 +108,17 @@ def create_app(db: Database | None = None, start_scheduler: bool = True) -> Fast
     # ------------------------------------------------------ sources / admin
     @app.get("/api/sources")
     def source_status():
-        return {"status": db.source_status(), "last_run": collector.last_run, "running": collector.running}
+        langs = {s["name"]: s.get("lang", "en") for kind in ("rss", "google_news", "gdelt")
+                 for s in (sources.get(kind) or [])}
+        rows = [dict(r, lang=langs.get(r["name"], "en")) for r in db.source_status()]
+        return {"status": rows, "last_run": collector.last_run, "running": collector.running}
+
+    @app.get("/api/translation")
+    def translation_status():
+        st = collector.translator.status()
+        st["items_by_language"] = [dict(r, name=LANG_NAMES.get(r["lang"] or "en", r["lang"]))
+                                   for r in db.language_counts(since_hours(24 * 30))]
+        return st
 
     @app.post("/api/refresh")
     def refresh():
