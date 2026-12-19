@@ -1,0 +1,72 @@
+# Sources collected automatically. All are free and need no API key.
+# Edit freely: add/remove feeds, then restart (or press "Refresh now").
+#
+#   country: default focus country for that feed (IN, CN, AF, IR) or "" for
+#            regional/Pakistani outlets. Items from feeds with no default are
+#            kept only if their text mentions a focus country.
+#   weight:  0-10 source priority, added to the item's relevance score.
+#
+# Feed health (last run, errors, item counts) is shown on the Sources tab, so
+# a dead URL is easy to spot and replace.
+
+settings:
+  refresh_minutes: 30        # how often the collector runs
+  retention_days: 120        # older items are deleted
+  request_timeout: 20
+  user_agent: "RegionalWatch/1.0 (OSINT dashboard)"
+
+rss:
+  # ---------------- India ----------------
+  - {name: "The Hindu - National",      url: "https://www.thehindu.com/news/national/feeder/default.rss", country: IN, weight: 5}
+  - {name: "Indian Express - India",    url: "https://indianexpress.com/section/india/feed/", country: IN, weight: 5}
+  - {name: "Times of India - India",    url: "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms", country: IN, weight: 4}
+  - {name: "Hindustan Times - India",   url: "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml", country: IN, weight: 4}
+  - {name: "ThePrint",                  url: "https://theprint.in/feed/", country: IN, weight: 5}
+  - {name: "IDRW (Indian defence)",     url: "https://idrw.org/feed/", country: IN, weight: 6}
+  # ---------------- China ----------------
+  - {name: "Global Times",              url: "https://www.globaltimes.cn/rss/outbrain.xml", country: CN, weight: 5}
+  - {name: "SCMP - China",              url: "https://www.scmp.com/rss/4/feed", country: CN, weight: 5}
+  # ---------------- Afghanistan ----------------
+  - {name: "TOLOnews",                  url: "https://tolonews.com/rss.xml", country: AF, weight: 5}
+  - {name: "Khaama Press",              url: "https://www.khaama.com/feed/", country: AF, weight: 5}
+  - {name: "Amu TV",                    url: "https://amu.tv/feed/", country: AF, weight: 5}
+  # ---------------- Iran ----------------
+  - {name: "Tehran Times",              url: "https://www.tehrantimes.com/rss", country: IR, weight: 5}
+  - {name: "Press TV",                  url: "https://www.presstv.ir/rss.xml", country: IR, weight: 4}
+  # ---------------- Pakistan / regional ----------------
+  - {name: "Dawn",                      url: "https://www.dawn.com/feeds/home", country: "", weight: 6}
+  - {name: "Express Tribune",           url: "https://tribune.com.pk/feed/home", country: "", weight: 5}
+  - {name: "The Diplomat",              url: "https://thediplomat.com/feed/", country: "", weight: 6}
+  - {name: "BBC - Asia",                url: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", country: "", weight: 6}
+  - {name: "Al Jazeera",                url: "https://www.aljazeera.com/xml/rss/all.xml", country: "", weight: 5}
+
+# Google News search feeds: the most robust backbone, because each query pulls
+# from hundreds of outlets. Syntax: https://support.google.com/news (OR, quotes, when:2d)
+google_news:
+  - {name: "GN India-Pakistan",       query: 'India Pakistan when:2d', country: IN, weight: 6}
+  - {name: "GN India military",       query: '"Indian Army" OR "Indian Navy" OR "Indian Air Force" OR DRDO when:2d', country: IN, weight: 6}
+  - {name: "GN India missile",        query: 'India missile OR Agni OR BrahMos OR hypersonic test when:3d', country: IN, weight: 7}
+  - {name: "GN Kashmir LoC",          query: 'Kashmir "Line of Control" OR LoC OR infiltration when:2d', country: IN, weight: 7}
+  - {name: "GN Indus Waters",         query: '"Indus Waters" OR Chenab OR Kishanganga OR "Ratle" dam when:7d', country: IN, weight: 7}
+  - {name: "GN China-Pakistan/CPEC",  query: 'China Pakistan OR CPEC OR Gwadar when:2d', country: CN, weight: 6}
+  - {name: "GN China military",       query: 'PLA China military OR "South China Sea" OR Xinjiang when:2d', country: CN, weight: 5}
+  - {name: "GN China-India LAC",      query: 'China India border LAC OR Ladakh OR Arunachal when:3d', country: CN, weight: 6}
+  - {name: "GN Afghanistan security", query: 'Afghanistan Taliban OR TTP OR "ISIS-K" OR Durand when:2d', country: AF, weight: 6}
+  - {name: "GN Afghanistan-Pakistan", query: 'Afghanistan Pakistan border OR Torkham OR Chaman when:3d', country: AF, weight: 7}
+  - {name: "GN Iran security",        query: 'Iran IRGC OR nuclear OR sanctions OR Hormuz when:2d', country: IR, weight: 5}
+  - {name: "GN Iran-Pakistan",        query: 'Iran Pakistan OR Chabahar OR Zahedan OR Sistan Baluchestan when:3d', country: IR, weight: 7}
+
+# GDELT DOC 2.0 API (free, no key). Global news index updated every 15 minutes.
+# GDELT asks for at most one request every 5 seconds; the collector waits.
+gdelt:
+  - {name: "GDELT India-Pakistan",     query: '(India Pakistan) sourcelang:english', country: IN, weight: 5}
+  - {name: "GDELT India defence",      query: '(India (missile OR navy OR army OR defence)) sourcelang:english', country: IN, weight: 5}
+  - {name: "GDELT China-Pakistan",     query: '(China (Pakistan OR CPEC OR Gwadar)) sourcelang:english', country: CN, weight: 5}
+  - {name: "GDELT Afghanistan",        query: '(Afghanistan (Taliban OR TTP OR border)) sourcelang:english', country: AF, weight: 5}
+  - {name: "GDELT Iran-Pakistan",      query: '(Iran (Pakistan OR Baluchestan OR Chabahar)) sourcelang:english', country: IR, weight: 5}
+
+# USGS earthquakes (natural-hazard layer on the map), bounding box of the region.
+usgs:
+  enabled: true
+  min_magnitude: 4.0
+  bbox: {min_lat: 20, max_lat: 45, min_lon: 55, max_lon: 100}

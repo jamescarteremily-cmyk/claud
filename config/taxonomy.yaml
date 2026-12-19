@@ -1,0 +1,272 @@
+# How items are classified, scored and placed on the map.
+# All matching is case-insensitive and on whole words/phrases.
+# Edit this file to tune the platform to your desk; restart to apply.
+# (Existing items can be re-classified from the Sources tab: "Re-analyse all".)
+
+# Focus countries. "keywords" decide which country an item is about.
+countries:
+  IN:
+    name: India
+    keywords: [india, indian, new delhi, delhi, modi, narendra modi, bjp, rajnath singh, jaishankar, ajit doval,
+               drdo, isro, indian army, indian navy, indian air force, iaf, mea, pmo, amit shah,
+               jammu and kashmir, j&k, manipur, punjab police]
+    exclude: [indian ocean]          # phrases removed before country matching
+    centroid: [22.5, 79.0]
+  CN:
+    name: China
+    keywords: [china, chinese, beijing, xi jinping, pla, people's liberation army, cpc, ccp, wang yi,
+               xinjiang, tibet, uyghur, south china sea, taiwan strait, belt and road, bri, cpec, sinopec]
+    centroid: [35.0, 103.0]
+  AF:
+    name: Afghanistan
+    keywords: [afghanistan, afghan, kabul, taliban, islamic emirate, kandahar, herat, jalalabad, nangarhar,
+               kunar, khost, paktika, mullah, akhundzada, muttaqi, haqqani, isis-k, iskp, islamic state khorasan]
+    centroid: [33.9, 67.7]
+  IR:
+    name: Iran
+    keywords: [iran, iranian, tehran, irgc, revolutionary guards, khamenei, pezeshkian, araghchi, persian gulf,
+               strait of hormuz, chabahar, zahedan, sistan, baluchestan, jaish al-adl, natanz, fordow]
+    centroid: [32.4, 53.7]
+
+# Pakistan mentions raise relevance and feed the "Pakistan-related" filter.
+pakistan_keywords: [pakistan, pakistani, islamabad, rawalpindi, lahore, karachi, peshawar, quetta, ispr,
+                    shehbaz, asim munir, ishaq dar, cpec, gwadar, balochistan, khyber pakhtunkhwa, kp,
+                    waziristan, gilgit, azad kashmir, ajk, muzaffarabad, ttp, tehreek-e-taliban,
+                    bla, baloch liberation army, pak army, paf, pak navy]
+
+# Topics. weight = how much a topic adds to the relevance score (0-100 scale).
+topics:
+  military:
+    label: Military
+    weight: 12
+    keywords: [army, military, troops, soldiers, brigade, corps, regiment, deployment, deployed, mobilisation,
+               mobilization, air force, fighter jet, fighter jets, rafale, tejas, su-30, j-10c, j-20, jf-17,
+               artillery, tank, tanks, drone, drones, uav, airstrike, air strike, defence ministry,
+               defense ministry, chief of army staff, cds, theatre command, special forces]
+  strategic_weapons:
+    label: Strategic weapons
+    weight: 30
+    keywords: [missile, missiles, ballistic, cruise missile, hypersonic, agni, prithvi, brahmos, nirbhay,
+               k-4, k-5, slbm, icbm, mirv, nuclear, warhead, warheads, uranium, enrichment, plutonium,
+               test-fired, test-fires, test fired, ssbn, arihant, s-400, iaea, centrifuge, centrifuges]
+  terrorism:
+    label: Terrorism / militancy
+    weight: 22
+    keywords: [terror, terrorist, terrorists, terrorism, militant, militants, militancy, insurgent, insurgents,
+               attack, attacked, blast, bomb, bombing, ied, suicide bomber, gunmen, ambush, encounter,
+               killed, ttp, bla, isis-k, iskp, jaish al-adl, lashkar, jaish-e-mohammed, hizbul, separatist]
+  border:
+    label: Border / LoC / LAC
+    weight: 22
+    keywords: [line of control, loc, line of actual control, lac, durand line, border, borders, cross-border,
+               ceasefire, ceasefire violation, infiltration, intrusion, fencing, border crossing, torkham,
+               chaman, wagah, attari, kartarpur, buffer zone, patrolling point]
+  kashmir:
+    label: Kashmir
+    weight: 18
+    keywords: [kashmir, kashmiri, jammu, srinagar, ladakh, j&k, article 370, pahalgam, kupwara, poonch,
+               rajouri, uri, baramulla, anantnag, pulwama, azad kashmir, muzaffarabad]
+  diplomacy:
+    label: Diplomacy
+    weight: 8
+    keywords: [diplomatic, diplomacy, foreign minister, external affairs, foreign secretary, ambassador, envoy,
+               summit, bilateral, talks, visit, delegation, mou, agreement, treaty, un security council, unsc,
+               sco, brics, saarc, quad, g20, joint statement, demarche, expelled]
+  maritime:
+    label: Maritime / naval
+    weight: 14
+    keywords: [navy, naval, warship, warships, submarine, submarines, frigate, destroyer, aircraft carrier,
+               ins vikrant, indian ocean, arabian sea, bay of bengal, strait of hormuz, gwadar, chabahar,
+               port, maritime, coast guard, sea lane]
+  water:
+    label: Water / Indus
+    weight: 22
+    keywords: [indus, indus waters, indus waters treaty, iwt, chenab, jhelum, ravi, sutlej, beas, kishanganga,
+               ratle, pakal dul, tulbul, dam, dams, hydropower, hydroelectric, water sharing, helmand, kabul river,
+               brahmaputra, yarlung tsangpo, glacier, flood data]
+  space_cyber:
+    label: Space / cyber / tech
+    weight: 9
+    keywords: [isro, satellite, satellites, space launch, pslv, gslv, anti-satellite, asat, cyber, cyberattack,
+               hacking, hackers, malware, ransomware, data breach, semiconductor, ai, artificial intelligence,
+               5g, quantum]
+  economy:
+    label: Economy / trade
+    weight: 5
+    keywords: [economy, economic, gdp, trade, tariff, tariffs, exports, imports, investment, sanctions,
+               inflation, budget, rupee, yuan, rial, afghani, oil, gas, pipeline, energy, imf, world bank,
+               belt and road, cpec, tapi, ipi pipeline]
+  internal:
+    label: Internal politics
+    weight: 4
+    keywords: [election, elections, protest, protests, parliament, lok sabha, rajya sabha, opposition,
+               supreme court, high court, chief minister, governor, riot, riots, curfew, manipur, khalistan,
+               hindutva, rss, majlis, crackdown]
+
+# Trackers: running logs of specific developments. An item enters a tracker
+# when it matches at least one word from EVERY list in "all_of".
+trackers:
+  defence_deals:
+    label: Defence deals & procurement
+    all_of:
+      - [deal, deals, contract, contracts, procure, procurement, acquisition, acquire, purchase, order, orders,
+         signed, inks, approves, approved, dac]
+      - [jet, jets, aircraft, fighter, missile, missiles, submarine, submarines, drone, drones, helicopter,
+         helicopters, frigate, warship, warships, artillery, howitzer, rifles, radar, s-400, rafale,
+         defence, defense, weapons, ammunition]
+  weapons_tests:
+    label: Missile, nuclear & space tests
+    all_of:
+      - [test, tests, tested, test-fired, test fired, test-fire, flight test, flight-tested, launch, launched,
+         launches, successful]
+      - [missile, missiles, agni, prithvi, brahmos, nirbhay, k-4, k-5, hypersonic, ballistic, cruise missile,
+         rocket, satellite, pslv, gslv, nuclear, icbm, slbm, interceptor]
+  exercises_deployments:
+    label: Exercises & deployments
+    all_of:
+      - [exercise, exercises, drill, drills, wargame, war game, war games, deployment, deployed, deploys,
+         patrol, patrols, manoeuvres, maneuvers, mobilisation, mobilization]
+      - [army, navy, naval, air force, military, troops, warship, warships, submarine, fighter, jets,
+         pla, irgc, forces]
+  diplomatic_engagements:
+    label: Diplomatic visits & talks
+    all_of:
+      - [visit, visits, visited, meets, met, meeting, talks, summit, delegation, bilateral, holds talks, calls on]
+      - [minister, president, prime minister, foreign secretary, envoy, ambassador, chief, nsa, delegation,
+         foreign minister, external affairs]
+  water_dams:
+    label: Water, dams & Indus Waters
+    all_of:
+      - [indus waters, indus waters treaty, iwt, dam, dams, hydropower, hydroelectric, hydro project, chenab,
+         jhelum, kishanganga, ratle, pakal dul, water sharing, river water, helmand, kabul river, brahmaputra,
+         yarlung tsangpo]
+
+# Simple conflict-tone lexicon, used for the tone indicator (-1 hostile ... +1 cooperative).
+tone:
+  negative: [attack, attacks, threat, threatens, threatened, warn, warns, warning, war, hostile, killed, kill,
+             strike, strikes, condemn, condemns, accuse, accuses, accused, tension, tensions, clash, clashes,
+             violation, violations, retaliate, retaliation, terror, terrorist, aggression, provocation, sanctions,
+             crisis, escalation, escalate, blame, blames, enemy, destroy, destroyed, infiltration, propaganda]
+  positive: [peace, peaceful, cooperation, cooperate, agreement, agree, agrees, talks, dialogue, ties, partnership,
+             friendship, welcome, welcomes, support, supports, aid, deal, trade, resume, resumes, ease, eases,
+             de-escalation, normalise, normalize, ceasefire holds, joint, mutual, understanding, stability]
+
+# Places used to geolocate items. Approximate coordinates; add your own.
+# kind: city | border | site | region | sea
+gazetteer:
+  # India
+  - {name: New Delhi, lat: 28.61, lon: 77.21, country: IN, kind: city}
+  - {name: Mumbai, lat: 19.08, lon: 72.88, country: IN, kind: city}
+  - {name: Kolkata, lat: 22.57, lon: 88.36, country: IN, kind: city}
+  - {name: Chennai, lat: 13.08, lon: 80.27, country: IN, kind: city}
+  - {name: Bengaluru, lat: 12.97, lon: 77.59, country: IN, kind: city}
+  - {name: Visakhapatnam, lat: 17.69, lon: 83.22, country: IN, kind: city}
+  - {name: Karwar, lat: 14.81, lon: 74.13, country: IN, kind: city}
+  - {name: Srinagar, lat: 34.08, lon: 74.80, country: IN, kind: city}
+  - {name: Jammu, lat: 32.73, lon: 74.86, country: IN, kind: city}
+  - {name: Pahalgam, lat: 34.02, lon: 75.32, country: IN, kind: city}
+  - {name: Kupwara, lat: 34.53, lon: 74.25, country: IN, kind: city}
+  - {name: Poonch, lat: 33.77, lon: 74.09, country: IN, kind: city}
+  - {name: Rajouri, lat: 33.38, lon: 74.31, country: IN, kind: city}
+  - {name: Uri, lat: 34.08, lon: 74.05, country: IN, kind: city}
+  - {name: Baramulla, lat: 34.20, lon: 74.34, country: IN, kind: city}
+  - {name: Anantnag, lat: 33.73, lon: 75.15, country: IN, kind: city}
+  - {name: Kargil, lat: 34.56, lon: 76.13, country: IN, kind: city}
+  - {name: Leh, lat: 34.15, lon: 77.58, country: IN, kind: city}
+  - {name: Ladakh, lat: 34.20, lon: 77.60, country: IN, kind: region}
+  - {name: Siachen, lat: 35.42, lon: 77.10, country: IN, kind: site}
+  - {name: Galwan, lat: 34.75, lon: 78.20, country: IN, kind: site}
+  - {name: Arunachal Pradesh, lat: 28.22, lon: 94.73, country: IN, kind: region}
+  - {name: Tawang, lat: 27.59, lon: 91.87, country: IN, kind: city}
+  - {name: Doklam, lat: 27.30, lon: 89.00, country: IN, kind: site}
+  - {name: Pathankot, lat: 32.27, lon: 75.65, country: IN, kind: city}
+  - {name: Amritsar, lat: 31.63, lon: 74.87, country: IN, kind: city}
+  - {name: Jaisalmer, lat: 26.91, lon: 70.92, country: IN, kind: city}
+  - {name: Pokhran, lat: 26.92, lon: 71.92, country: IN, kind: site}
+  - {name: Sir Creek, lat: 23.70, lon: 68.10, country: IN, kind: border}
+  - {name: Manipur, lat: 24.66, lon: 93.91, country: IN, kind: region}
+  - {name: Andaman, lat: 11.62, lon: 92.73, country: IN, kind: region}
+  - {name: Abdul Kalam Island, lat: 20.76, lon: 87.08, country: IN, kind: site}
+  - {name: Sriharikota, lat: 13.72, lon: 80.23, country: IN, kind: site}
+  - {name: Wagah, lat: 31.60, lon: 74.57, country: IN, kind: border}
+  - {name: Kartarpur, lat: 32.09, lon: 75.02, country: IN, kind: border}
+  # China
+  - {name: Beijing, lat: 39.90, lon: 116.41, country: CN, kind: city}
+  - {name: Shanghai, lat: 31.23, lon: 121.47, country: CN, kind: city}
+  - {name: Xinjiang, lat: 41.75, lon: 84.80, country: CN, kind: region}
+  - {name: Kashgar, lat: 39.47, lon: 75.99, country: CN, kind: city}
+  - {name: Tibet, lat: 31.00, lon: 88.00, country: CN, kind: region}
+  - {name: Lhasa, lat: 29.65, lon: 91.11, country: CN, kind: city}
+  - {name: Aksai Chin, lat: 35.00, lon: 79.00, country: CN, kind: region}
+  - {name: Khunjerab, lat: 36.85, lon: 75.43, country: CN, kind: border}
+  - {name: South China Sea, lat: 13.0, lon: 114.0, country: CN, kind: sea}
+  - {name: Taiwan Strait, lat: 24.5, lon: 119.5, country: CN, kind: sea}
+  - {name: Hong Kong, lat: 22.32, lon: 114.17, country: CN, kind: city}
+  # Afghanistan
+  - {name: Kabul, lat: 34.53, lon: 69.17, country: AF, kind: city}
+  - {name: Kandahar, lat: 31.61, lon: 65.71, country: AF, kind: city}
+  - {name: Herat, lat: 34.35, lon: 62.20, country: AF, kind: city}
+  - {name: Jalalabad, lat: 34.43, lon: 70.45, country: AF, kind: city}
+  - {name: Mazar-i-Sharif, lat: 36.71, lon: 67.11, country: AF, kind: city}
+  - {name: Kunduz, lat: 36.73, lon: 68.86, country: AF, kind: city}
+  - {name: Nangarhar, lat: 34.17, lon: 70.62, country: AF, kind: region}
+  - {name: Kunar, lat: 34.85, lon: 71.10, country: AF, kind: region}
+  - {name: Khost, lat: 33.34, lon: 69.92, country: AF, kind: city}
+  - {name: Paktika, lat: 32.50, lon: 68.80, country: AF, kind: region}
+  - {name: Helmand, lat: 31.36, lon: 63.96, country: AF, kind: region}
+  - {name: Bagram, lat: 34.95, lon: 69.26, country: AF, kind: site}
+  - {name: Wakhan, lat: 37.00, lon: 72.50, country: AF, kind: region}
+  - {name: Spin Boldak, lat: 31.00, lon: 66.40, country: AF, kind: border}
+  # Iran
+  - {name: Tehran, lat: 35.69, lon: 51.39, country: IR, kind: city}
+  - {name: Mashhad, lat: 36.30, lon: 59.61, country: IR, kind: city}
+  - {name: Isfahan, lat: 32.65, lon: 51.67, country: IR, kind: city}
+  - {name: Zahedan, lat: 29.50, lon: 60.86, country: IR, kind: city}
+  - {name: Chabahar, lat: 25.29, lon: 60.64, country: IR, kind: city}
+  - {name: Bandar Abbas, lat: 27.18, lon: 56.27, country: IR, kind: city}
+  - {name: Bushehr, lat: 28.97, lon: 50.84, country: IR, kind: site}
+  - {name: Natanz, lat: 33.72, lon: 51.73, country: IR, kind: site}
+  - {name: Fordow, lat: 34.88, lon: 50.99, country: IR, kind: site}
+  - {name: Sistan and Baluchestan, lat: 27.53, lon: 60.58, country: IR, kind: region}
+  - {name: Saravan, lat: 27.37, lon: 62.33, country: IR, kind: city}
+  - {name: Strait of Hormuz, lat: 26.57, lon: 56.25, country: IR, kind: sea}
+  # Pakistan (context)
+  - {name: Islamabad, lat: 33.68, lon: 73.05, country: PK, kind: city}
+  - {name: Rawalpindi, lat: 33.60, lon: 73.04, country: PK, kind: city}
+  - {name: Lahore, lat: 31.55, lon: 74.34, country: PK, kind: city}
+  - {name: Karachi, lat: 24.86, lon: 67.01, country: PK, kind: city}
+  - {name: Peshawar, lat: 34.01, lon: 71.58, country: PK, kind: city}
+  - {name: Quetta, lat: 30.18, lon: 66.98, country: PK, kind: city}
+  - {name: Gwadar, lat: 25.13, lon: 62.32, country: PK, kind: city}
+  - {name: Turbat, lat: 26.00, lon: 63.05, country: PK, kind: city}
+  - {name: Panjgur, lat: 26.97, lon: 64.09, country: PK, kind: city}
+  - {name: Torkham, lat: 34.11, lon: 71.09, country: PK, kind: border}
+  - {name: Chaman, lat: 30.92, lon: 66.45, country: PK, kind: border}
+  - {name: Muzaffarabad, lat: 34.37, lon: 73.47, country: PK, kind: city}
+  - {name: Gilgit, lat: 35.92, lon: 74.31, country: PK, kind: city}
+  - {name: North Waziristan, lat: 32.99, lon: 70.10, country: PK, kind: region}
+  - {name: South Waziristan, lat: 32.30, lon: 69.70, country: PK, kind: region}
+  - {name: Waziristan, lat: 32.65, lon: 69.90, country: PK, kind: region}
+  - {name: Bajaur, lat: 34.78, lon: 71.53, country: PK, kind: region}
+  - {name: Kurram, lat: 33.80, lon: 70.10, country: PK, kind: region}
+  - {name: Balochistan, lat: 28.49, lon: 65.10, country: PK, kind: region}
+  - {name: Arabian Sea, lat: 18.0, lon: 64.0, country: "", kind: sea}
+
+# Fixed reference points shown as a map layer (public geography).
+reference_sites:
+  - {name: "Gwadar Port (CPEC)", lat: 25.12, lon: 62.33, note: "Deep-water port, CPEC terminus"}
+  - {name: "Chabahar Port", lat: 25.30, lon: 60.62, note: "Iran port with Indian investment (Shahid Beheshti terminal)"}
+  - {name: "Khunjerab Pass / KKH", lat: 36.85, lon: 75.43, note: "Karakoram Highway China-Pakistan crossing"}
+  - {name: "Siachen Glacier", lat: 35.42, lon: 77.10, note: "Disputed high-altitude sector"}
+  - {name: "Galwan Valley", lat: 34.75, lon: 78.20, note: "LAC flashpoint, 2020 clash"}
+  - {name: "Doklam Plateau", lat: 27.30, lon: 89.00, note: "China-Bhutan-India trijunction"}
+  - {name: "Wakhan Corridor", lat: 37.00, lon: 72.50, note: "Afghanistan-China link"}
+  - {name: "Torkham crossing", lat: 34.11, lon: 71.09, note: "Main Pakistan-Afghanistan crossing"}
+  - {name: "Chaman / Spin Boldak", lat: 30.92, lon: 66.45, note: "Pakistan-Afghanistan crossing"}
+  - {name: "Wagah-Attari", lat: 31.60, lon: 74.57, note: "Pakistan-India land crossing"}
+  - {name: "Kartarpur Corridor", lat: 32.08, lon: 75.02, note: "Visa-free pilgrim corridor"}
+  - {name: "Taftan-Mirjaveh", lat: 28.97, lon: 61.59, note: "Pakistan-Iran crossing"}
+  - {name: "Strait of Hormuz", lat: 26.57, lon: 56.25, note: "Energy chokepoint"}
+  - {name: "Sir Creek", lat: 23.70, lon: 68.10, note: "Disputed maritime boundary"}
+  - {name: "Kishanganga / Neelum", lat: 34.65, lon: 74.73, note: "Indus Waters dispute (hydropower)"}
+  - {name: "Ratle HEP (Chenab)", lat: 33.31, lon: 75.79, note: "Indus Waters dispute (hydropower)"}

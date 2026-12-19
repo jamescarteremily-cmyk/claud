@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Fixture feed</title>
+<item><title>India successfully test-fires Agni-5 missile from Abdul Kalam Island</title>
+<link>https://example.org/a1</link><pubDate>PUBDATE</pubDate>
+<description>&lt;p&gt;The DRDO said the ballistic missile flight test met all objectives. Officials in Islamabad said they were monitoring.&lt;/p&gt;</description></item>
+<item><title>Taliban and Pakistan forces clash at Torkham border crossing</title>
+<link>https://example.org/a2</link><pubDate>PUBDATE</pubDate>
+<description>Afghan officials accused Pakistani troops of firing across the Durand Line.</description></item>
+<item><title>Recipe of the week: mango lassi</title>
+<link>https://example.org/a3</link><pubDate>PUBDATE</pubDate>
+<description>A cooling summer drink.</description></item>
+<item><title>Iran and Pakistan hold talks on Chabahar and border trade</title>
+<link>https://example.org/a4</link><pubDate>PUBDATE</pubDate>
+<description>Foreign ministers agreed to boost cooperation and trade.</description></item>
+</channel></rss>

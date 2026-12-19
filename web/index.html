@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regional OSINT Watch</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div>
+      <div class="brand-name">Regional OSINT Watch</div>
+      <div class="brand-sub">India · China · Afghanistan · Iran: open sources</div>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="overview">Overview</button>
+    <button class="tab" data-view="feed">Feed</button>
+    <button class="tab" data-view="map">Map</button>
+    <button class="tab" data-view="trackers">Trackers</button>
+    <button class="tab" data-view="brief">Brief</button>
+    <button class="tab" data-view="sources">Sources &amp; alerts</button>
+  </nav>
+  <div class="status">
+    <span id="run-status" class="muted">-</span>
+    <button id="refresh-btn" class="btn">Refresh now</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============================ OVERVIEW ============================ -->
+  <section id="view-overview" class="view active">
+    <div class="filters">
+      <label>Window
+        <select id="ov-hours">
+          <option value="24">Last 24 hours</option>
+          <option value="72">Last 3 days</option>
+          <option value="168">Last 7 days</option>
+        </select>
+      </label>
+      <span class="muted small">Compared with the previous window of the same length.</span>
+    </div>
+    <div id="country-tiles" class="tiles"></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Items per day by country</h2><button class="link-btn" data-table="trend">Table</button></div>
+        <div id="trend-legend" class="legend"></div>
+        <div id="trend-chart" class="chart"></div>
+        <div id="trend-table" class="table-view" hidden></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Topics in window</h2><button class="link-btn" data-table="topics">Table</button></div>
+        <div id="topic-chart" class="chart"></div>
+        <div id="topic-table" class="table-view" hidden></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Highest-scoring items</h2></div>
+        <div id="ov-top" class="item-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Watchlist alerts</h2><span class="muted small">Edit terms on Sources &amp; alerts</span></div>
+        <div id="ov-alerts" class="item-list"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Tone of coverage that mentions Pakistan</h2>
+        <span class="muted small">-1 hostile · 0 neutral · +1 cooperative · keyword-based, daily average</span>
+        <button class="link-btn" data-table="pak">Table</button></div>
+      <div id="pak-legend" class="legend"></div>
+      <div id="pak-chart" class="chart"></div>
+      <div id="pak-table" class="table-view" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============================== FEED ============================== -->
+  <section id="view-feed" class="view">
+    <div class="filters">
+      <label>Country <select id="f-country"><option value="">All</option></select></label>
+      <label>Topic <select id="f-topic"><option value="">All</option></select></label>
+      <label>Severity
+        <select id="f-severity">
+          <option value="">All</option>
+          <option value="critical">Critical</option>
+          <option value="critical,high">High and above</option>
+          <option value="critical,high,medium">Medium and above</option>
+        </select>
+      </label>
+      <label>Window
+        <select id="f-hours">
+          <option value="24">24 h</option><option value="72" selected>3 days</option>
+          <option value="168">7 days</option><option value="720">30 days</option>
+        </select>
+      </label>
+      <label>Sort
+        <select id="f-order"><option value="published">Newest</option><option value="score">Score</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="f-pak"> Pakistan-related</label>
+      <label class="check"><input type="checkbox" id="f-alerts"> Alerts only</label>
+      <label class="check"><input type="checkbox" id="f-starred"> Starred</label>
+      <input type="search" id="f-q" placeholder="Search text…">
+    </div>
+    <div id="feed-count" class="muted small"></div>
+    <div id="feed-list" class="item-list feed"></div>
+    <button id="feed-more" class="btn wide" hidden>Load more</button>
+  </section>
+
+  <!-- =============================== MAP ============================== -->
+  <section id="view-map" class="view">
+    <div class="filters">
+      <label>Window
+        <select id="m-hours">
+          <option value="24">24 h</option><option value="72" selected>3 days</option>
+          <option value="168">7 days</option><option value="720">30 days</option>
+        </select>
+      </label>
+      <label>Country <select id="m-country"><option value="">All</option></select></label>
+      <label>Severity
+        <select id="m-severity">
+          <option value="">All</option>
+          <option value="critical,high">High and above</option>
+          <option value="critical,high,medium">Medium and above</option>
+        </select>
+      </label>
+      <span class="muted small">Items are placed at the most specific known place named in the text (approximate).</span>
+    </div>
+    <div class="map-wrap">
+      <div id="map"></div>
+      <aside id="map-side" class="card map-side">
+        <h2>Hotspots</h2>
+        <div id="hotspots"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================ TRACKERS ============================ -->
+  <section id="view-trackers" class="view">
+    <div class="filters">
+      <label>Country <select id="t-country"><option value="">All</option></select></label>
+      <label>Window
+        <select id="t-days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select>
+      </label>
+      <span class="muted small">An item enters a tracker when its text matches every condition set in config/taxonomy.yaml.</span>
+    </div>
+    <div id="tracker-grid" class="tracker-grid"></div>
+  </section>
+
+  <!-- ============================== BRIEF ============================= -->
+  <section id="view-brief" class="view">
+    <div class="filters no-print">
+      <label>Country <select id="b-country"><option value="">Region (all)</option></select></label>
+      <label>Period <select id="b-period"><option value="daily">Daily (24 h)</option><option value="weekly">Weekly (7 days)</option></select></label>
+      <button id="b-print" class="btn">Print / save as PDF</button>
+      <a id="b-md" class="btn" href="#">Download Markdown</a>
+    </div>
+    <article id="brief" class="card brief"></article>
+  </section>
+
+  <!-- ============================= SOURCES ============================ -->
+  <section id="view-sources" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Watchlist</h2></div>
+        <p class="muted small">Items whose text contains a term are flagged as alerts and get +10 score.
+          Use names, places, systems or programmes (e.g. <em>BrahMos</em>, <em>Chabahar</em>, <em>Rafale</em>).
+          After adding terms, click <strong>Re-analyse all</strong> so older items are flagged too.</p>
+        <form id="watch-form" class="inline-form">
+          <input id="watch-term" placeholder="Add a term…" maxlength="80" required>
+          <button class="btn">Add</button>
+        </form>
+        <ul id="watch-list" class="chips"></ul>
+        <button id="reanalyse-btn" class="btn">Re-analyse all items</button>
+        <span id="reanalyse-msg" class="muted small"></span>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>How scoring works</h2></div>
+        <ul class="small explain">
+          <li><strong>Topics</strong> add points by weight (strategic weapons, terrorism, border, water score highest), more if in the headline. Max 60.</li>
+          <li><strong>+15</strong> if Pakistan is mentioned · <strong>+12</strong> per tracker matched (max 24) · <strong>+10</strong> watchlist hit · <strong>+0-10</strong> source priority.</li>
+          <li>Severity: <strong>critical</strong> ≥ 70 · <strong>high</strong> ≥ 50 · <strong>medium</strong> ≥ 30 · <strong>low</strong> below.</li>
+          <li>This is keyword triage, to decide what to read first. It does not replace analyst judgement or source verification.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Source health</h2><span class="muted small">Edit config/sources.yaml to add or replace feeds</span></div>
+      <div id="source-table"></div>
+    </div>
+  </section>
+</main>
+
+<div id="tooltip" class="tooltip" hidden></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
