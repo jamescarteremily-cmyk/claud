@@ -269,7 +269,7 @@ $("#feed-more").addEventListener("click", () => loadFeed(true));
 /* ----------------------------------------------------------------- map -- */
 function initMap() {
   const map = L.map("map", { worldCopyJump: true }).setView([30.5, 72], 5);
-  L.tileLayer("https://{s}.basemap.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+  L.tileLayer("https://{s}.basemap.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
     maxZoom: 12, subdomains: "abcd",
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
   }).addTo(map);
@@ -297,18 +297,18 @@ async function loadMap() {
       radius: 6 + Math.min(16, Math.sqrt(g.items.length) * 3), color: css("--surface-1"), weight: 2,
       fillColor: sevColor(g.top), fillOpacity: 0.85,
     }).addTo(news);
-    mk.bindPopup(`<strong>📍 ${esc(g.place)}</strong> · ${g.items.length} item(s) · highest: <span class="sev sev-${g.top}">${g.top}</span><hr style="border-color:#444">` +
+    mk.bindPopup(`<strong>📍 ${esc(g.place)}</strong> · ${g.items.length} item(s) · highest: <span class="sev sev-${g.top}">${g.top}</span><hr style="border:0;border-top:1px solid #e2e7f0">` +
       g.items.slice(0, 8).map((i) => `<div style="margin-bottom:6px"><span class="sev sev-${i.severity}">${i.severity}</span> ${ctryChip(i.primary_country)}<br><a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a><br><span class="muted">${esc(i.publisher)} · ${ago(i.published)}</span></div>`).join("") +
       (g.items.length > 8 ? `<div class="muted">+${g.items.length - 8} more…</div>` : ""), { maxWidth: 340 });
     mk.bindTooltip(`${g.place}: ${g.items.length} item(s), highest ${g.top}`);
     g.marker = mk;
   });
   d.quakes.forEach((q) => {
-    L.circleMarker([q.lat, q.lon], { radius: 3 + (q.magnitude || 4), color: "#9c9c9c", weight: 1, fillOpacity: 0, dashArray: "2 3" })
+    L.circleMarker([q.lat, q.lon], { radius: 3 + (q.magnitude || 4), color: "#7c4ddb", weight: 1.5, fillColor: "#7c4ddb", fillOpacity: 0.08, dashArray: "3 3" })
       .bindPopup(`<strong>${esc(q.title)}</strong><br>${new Date(q.time).toUTCString()}<br><a href="${esc(q.url)}" target="_blank" rel="noopener">USGS details</a>`).addTo(quakes);
   });
   d.sites.forEach((s) => {
-    L.marker([s.lat, s.lon], { icon: L.divIcon({ className: "", html: `<div style="width:10px;height:10px;transform:rotate(45deg);border:2px solid #efefef;background:#191919"></div>`, iconSize: [10, 10] }) })
+    L.marker([s.lat, s.lon], { icon: L.divIcon({ className: "", html: `<div style="width:10px;height:10px;transform:rotate(45deg);border:2px solid #16224a;background:#fff"></div>`, iconSize: [10, 10] }) })
       .bindPopup(`<strong>${esc(s.name)}</strong><br>${esc(s.note || "")}`).bindTooltip(s.name).addTo(sites);
   });
   $("#hotspots").innerHTML = hot.length ? hot.slice(0, 30).map((g, k) => `<div class="hot" data-hot="${k}">
